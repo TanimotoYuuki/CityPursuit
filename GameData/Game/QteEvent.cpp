@@ -23,6 +23,15 @@ namespace {
 
 	const float GAMEPAD_UI_INTERVAL_POSITION = 125.0f;//ゲームパッドUIの間隔位置
 
+	//現在の入力を表すUI
+	const Vector3 CURRENT_INPUT_UI_INIT_POSITION{ 0.0f,0.0f,0.0f };//現在の入力を表すUIの初期位置
+
+	const Vector3 CURRENT_INPUT_UI_SCALE{ 0.12f,0.12f,0.12f };//現在の入力を表すUIの大きさ
+
+	const Vector4 CURRENT_INPUT_UI_MULCOLOR_BULE{ 0.0f,0.0f,1.0f,0.5f };//現在の位置を表すUIの乗算カラー(青色)
+
+	const Vector4 CURRENT_INPUT_UI_MULCOLOR_RED{ 1.0f,0.0f,0.0f,0.5f };//現在の位置を表すUIの乗算カラー(赤色)
+
 	//制限時間UI
 	const float TIME_LIMIT_UI_WIDTH = 1024;//制限時間UIの横幅
 
@@ -55,12 +64,16 @@ namespace {
 
 	const Vector4 QTE_EVENT_RESULT_UI_MULCOLOR{ 1.0f,1.0f,1.0f,0.0f };//QTEイベントの結果の乗算カラー
 
-	//×を表すUI
-	const float WRONG_UI_WIDTH_AND_HEIGHT = 1024;//QTEイベントの結果UIの横幅
+	//テキストを発光する用のUI
+	const float TEXT_FLASH_UI_WIDTH = 1024;//テキストを発光する用のUIの横幅
 
-	const Vector3 WRONG_UI_INIT_POSITION{ 0.0f,0.0f,0.0f };//QTEイベントの結果UIの初期位置
+	const float TEXT_FLASH_UI_HEIGHT = 128;//テキストを発光する用のUIの縦幅
 
-	const Vector3 WRONG_UI_SCALE{ 0.1f,0.1f,0.1f };//QTEイベントの結果UIの大きさ
+	const Vector3 TEXT_FLASH_UI_INIT_POSITION{ -150.0f,100.0f,0.0f };//テキストを発光する用のUIの初期位置
+
+	const Vector3 TEXT_FLASH_UI_SCALE{ 0.48f,0.48f,0.48f };//テキストを発光する用のUIの大きさ
+
+	const Vector4 TEXT_FLASH_UI_MULCOLOR{ 1.0f,1.0f,1.0f,1.0f };//テキストを発光する用のUIの乗算カラー
 
 	//時間
 	const float DELAY_TIME = 1.0f;//待機時間
@@ -90,7 +103,17 @@ namespace {
 
 	const float AFTER_END_DIRECTION_ANIMATION_ALPHA = 0.0f;//QTEイベントの結果UIのアニメーション後の透明度(終了演出)
 
-	const float ANIMATION_PLAY_SPEED = 3.0f;//透明度を変えるアニメーションの再生速度
+	const Vector3 AFTER_ANIMATION_COLOR = { 1.0f,1.0f,0.0f };//色を変えるアニメーション後の色
+
+	const Vector2 AFTER_ANIMATION_SCALE = { 0.6f,0.6f };//大きさを変えるアニメーション後の大きさ
+
+	const float AFTER_ALPHA_CHANGE_CURRENT_INPUT_UI_ANIMATION_ALPHA = 0.0f;//現在の入力を表すUIの透明度を変えるアニメーション後の透明度
+
+	const Vector2 AFTER_SCALE_CHANGE_CURRENT_INPUT_UI_ANIMATION_SCALE = { 0.17f,0.17f };//現在の入力を表すUIの大きさを変えるアニメーション後の大きさ
+
+	const float ANIMATION_PLAY_SPEED = 3.0f;//アニメーションの再生速度
+
+	const float ALPHA_AND_SCALE_CHANGE_ANIMATION_SPEED = 5.0f;//透明度と大きさを変えるアニメーションの再生速度
 }
 
 //デストラクタ
@@ -181,6 +204,95 @@ bool QteEvent::Start()
 		afterEndDirectionAnimationRotation//ターゲットの回転
 	);
 
+	//色を変えるアニメーション
+	Vector3 baseColor = { m_textFlashUI.GetMulColor().x,m_textFlashUI.GetMulColor().y,m_textFlashUI.GetMulColor().z };
+	Vector3 targetColor = AFTER_ANIMATION_COLOR;
+
+	m_colorChangeStartSpriteAnimation = std::make_unique<ColorSpriteAnimation>(
+		&m_textFlashUI, //アニメーションをさせるスプライト
+		1.0f, //ターゲットの割合
+		ANIMATION_PLAY_SPEED, //アニメーションの再生速度
+		false, //ループするか？
+		baseColor, //元の色
+		targetColor //ターゲットの色
+	);
+
+	baseColor = AFTER_ANIMATION_COLOR;//元の色
+	targetColor = { m_textFlashUI.GetMulColor().x,m_textFlashUI.GetMulColor().y,m_textFlashUI.GetMulColor().z };//ターゲットの色
+
+	m_colorChangeEndSpriteAnimation = std::make_unique<ColorSpriteAnimation>(
+		&m_textFlashUI, //アニメーションをさせるスプライト
+		1.0f, //ターゲットの割合
+		ANIMATION_PLAY_SPEED, //アニメーションの再生速度
+		false, //ループするか？
+		baseColor, //元の色
+		targetColor //ターゲットの色
+	);
+
+	//大きさを変えるアニメーション
+	Vector2 baseScale = { m_textFlashUI.GetScale().x,m_textFlashUI.GetScale().y };
+	Vector2 targetScale = AFTER_ANIMATION_SCALE;
+
+	m_scaleUpSpriteAnimation = std::make_unique<ScaleSpriteAnimation>(
+		&m_textFlashUI, //アニメーションをさせるスプライト
+		1.0f, //ターゲットの割合
+		ANIMATION_PLAY_SPEED, //アニメーションの再生速度
+		false, //ループするか？
+		baseScale, //元の大きさ
+		targetScale //ターゲットの大きさ
+	);
+
+	baseScale = AFTER_ANIMATION_SCALE;//元の大きさ
+	targetScale = { m_textFlashUI.GetScale().x,m_textFlashUI.GetScale().y };//ターゲットの大きさ
+
+	m_scaleDownSpriteAnimation = std::make_unique<ScaleSpriteAnimation>(
+		&m_textFlashUI, //アニメーションをさせるスプライト
+		1.0f, //ターゲットの割合
+		ANIMATION_PLAY_SPEED, //アニメーションの再生速度
+		false, //ループするか？
+		baseScale, //元の大きさ
+		targetScale //ターゲットの大きさ
+	);
+
+	if (m_alphaChangeCurrentInputUIAnimation.size() != 0)
+	{
+		m_alphaChangeCurrentInputUIAnimation.clear();
+	}
+
+	if (m_scaleChangeCurrentInputUIAnimation.size() != 0)
+	{
+		m_scaleChangeCurrentInputUIAnimation.clear();
+	}
+
+	m_alphaChangeCurrentInputUIAnimation.reserve(enGamePadInputList_Num);
+	m_scaleChangeCurrentInputUIAnimation.reserve(enGamePadInputList_Num);
+
+	for (int j = 0; j < enGamePadInputList_Num; j++)
+	{
+		//現在の入力を表すUIの透明度を変えるアニメーション
+		m_alphaChangeCurrentInputUIAnimation.push_back(std::make_unique<AlphaSpriteAnimation>(
+			&m_currentInputUI[j],  //アニメーションさせるスプライト
+			1.0f, //ターゲットの割合
+			ALPHA_AND_SCALE_CHANGE_ANIMATION_SPEED, //アニメーションの再生速度
+			false, //ループするか？
+			CURRENT_INPUT_UI_MULCOLOR_BULE.a, //元の透明度
+			AFTER_ALPHA_CHANGE_CURRENT_INPUT_UI_ANIMATION_ALPHA) //ターゲットの透明度
+		);
+
+		//現在の入力を表すUIの大きさを変えるアニメーション
+		Vector2 baseScale = { CURRENT_INPUT_UI_SCALE.x,CURRENT_INPUT_UI_SCALE.y };//元の大きさ
+		Vector2 targetScale = AFTER_SCALE_CHANGE_CURRENT_INPUT_UI_ANIMATION_SCALE;//ターゲットの大きさ
+
+		m_scaleChangeCurrentInputUIAnimation.push_back(std::make_unique<ScaleSpriteAnimation>(
+			&m_currentInputUI[j], //アニメーションさせるスプライト
+			1.0f, //ターゲットの割合
+			ALPHA_AND_SCALE_CHANGE_ANIMATION_SPEED, //アニメーションの再生速度
+			false, //ループするか？
+			baseScale, //元の大きさ
+			targetScale) //ターゲットの大きさ
+		);
+	}
+
 	return true;
 }
 
@@ -209,13 +321,16 @@ void QteEvent::Update()
 	//制限時間が止まっていない かつ
 	//プレイヤー側が最後のコマンドを入力していない かつ
 	//入力が失敗しなければ処理する
-	if (!m_isStopTimeLimit && !(m_qteEventInput->IsInputLastCommand() && 
+	if (!m_isStopTimeLimit && !(m_qteEventInput->IsInputLastCommand() &&
 		m_succesInputCommandCount >= SUCCESS_INPUT_COMMAND_COUNT_MAX) &&
 		!m_qteEventInput->IsInputFailed())
 	{
 		//制限時間の更新処理
 		TimeLimitUpdate();
 	}
+
+	m_textFlashUI.SetPosition(m_qteEventResultUI[enQteEventResult_Success].GetPosition());
+	m_textFlashUI.Update();
 
 	//QTEイベントの結果が出たら処理する
 	if (m_isQteEventResult[enQteEventResult_Success] == true || m_isQteEventResult[enQteEventResult_Failed] == true)
@@ -225,7 +340,7 @@ void QteEvent::Update()
 		//スプライトのアニメーションの更新処理
 		m_positionSpriteAnimation[m_qteEventResult][m_qteEventResultUIDirection]->Update();
 		m_alphaSpriteAnimation[m_qteEventResult][m_qteEventResultUIDirection]->Update();
-		
+
 		//QTEイベントで成功したとき
 		if (m_qteEventResult == enQteEventResult_Success)
 		{
@@ -239,6 +354,11 @@ void QteEvent::Update()
 		//QTEイベントで失敗したとき
 		else if (m_qteEventResult == enQteEventResult_Failed)
 		{
+			g_renderingEngine->GetGameDirectionPostEffect().SetDrawingGameDirectionPostEffect(GameDirectionPostEffect::enGameDirectionPostEffect_Vignette);
+
+			m_alphaChangeCurrentInputUIAnimation[m_inputCommandList[m_qteEventInput->GetNowInputCommandOrder()]]->Update();
+			m_scaleChangeCurrentInputUIAnimation[m_inputCommandList[m_qteEventInput->GetNowInputCommandOrder()]]->Update();
+
 			if (!m_isPlayQteEventResultSe)
 			{
 				GameSoundEngine::GetInstance()->PlaySE(GameSoundList_SE_QteEventFailed, 2.0f);
@@ -285,11 +405,24 @@ void QteEvent::Update()
 		}
 		else if (m_positionSpriteAnimation[m_qteEventResult][enQteEventResultUIDirection_Start]->IsCompleted())//アニメーションが終わったか?
 		{
-			//結果を表示して特定のエフェクトを再生したら終了演出のアニメーションを再生する
-			if (m_targetEnemy->GetEnemyEffectPtr()->IsPlayEffect() == EnemyEffect::enEnemyEffectList_EngineSmoke_Large ||
-				m_targetEnemy->GetEnemyEffectPtr()->IsPlayEffect() == EnemyEffect::enEnemyEffectList_Explosion)
+			if (!m_scaleUpSpriteAnimation->IsCompleted())
+			{
+				m_scaleUpSpriteAnimation->Update();
+				m_colorChangeStartSpriteAnimation->Update();
+			}
+			else if (!m_scaleDownSpriteAnimation->IsCompleted())
+			{
+				m_scaleDownSpriteAnimation->Update();
+				m_colorChangeEndSpriteAnimation->Update();
+			}
+			else
 			{
 				m_qteEventResultUIDirection = enQteEventResultUIDirection_End;
+
+				if (m_qteEventResult == enQteEventResult_Failed)
+				{
+					g_renderingEngine->GetGameDirectionPostEffect().SetDrawingChangeType(GameDirectionPostEffect::enDrawingChangeType_Out);
+				}
 			}
 		}
 	}
@@ -301,6 +434,8 @@ void QteEvent::Init()
 	//UI関連の初期化
 	for (int i = 0; i < enGamePadInputList_Num; i++)
 	{
+		InitCurrentInputUI((EnGamePadInputList)i);//現在の入力を表すUIの初期設定
+
 		InitGamePadInputBeforeUI((EnGamePadInputList)i);//ゲームパッドのボタンや方向キーを入力前のUIの初期設定
 
 		InitGamePadInputAfterUI((EnGamePadInputList)i);//ゲームパッドのボタンや方向キーを入力後のUIの初期設定
@@ -313,10 +448,25 @@ void QteEvent::Init()
 		InitQteEventResultUI((EnQteEventResult)j);//QTEイベントの結果UIの初期化
 	}
 
-	InitWrongUI();//×を表すUIの初期化
+	InitTextFlashUI();//テキストを発光する用のUIの初期化
 
 	//コマンド入力リストのコンテナのメモリ容量の確保
 	m_inputCommandList.reserve(15);
+}
+
+//現在の入力を表すUIの初期設定
+void QteEvent::InitCurrentInputUI(EnGamePadInputList enGamePadInputList)
+{
+	//現在の入力を表すUIの初期化
+	m_currentInputUI[enGamePadInputList].Init(m_currentInputUIFilePath[enGamePadInputList].c_str(), GAMEPAD_UI_WIDTH_AND_HEIGHT, GAMEPAD_UI_WIDTH_AND_HEIGHT);
+	//現在の入力を表すUIの位置の設定
+	m_currentInputUI[enGamePadInputList].SetPosition(CURRENT_INPUT_UI_INIT_POSITION);
+	//現在の入力を表すUIの大きさの設定
+	m_currentInputUI[enGamePadInputList].SetScale(CURRENT_INPUT_UI_SCALE);
+	//現在の入力を表すUIの乗算カラーの設定
+	m_currentInputUI[enGamePadInputList].SetMulColor(CURRENT_INPUT_UI_MULCOLOR_BULE);
+	//現在の入力を表すUIの更新処理
+	m_currentInputUI[enGamePadInputList].Update();
 }
 
 //ゲームパッドのボタンや方向キーを入力前のUIの初期設定
@@ -386,13 +536,14 @@ void QteEvent::InitQteEventResultUI(EnQteEventResult enQteEventResult)
 	m_qteEventResultUI[enQteEventResult].Update();
 }
 
-//×を表すUIの初期化
-void QteEvent::InitWrongUI()
+//テキストを発光する用のUIの初期化
+void QteEvent::InitTextFlashUI()
 {
-	m_wrongUI.Init("Assets/sprite/wrong/wrong.dds", WRONG_UI_WIDTH_AND_HEIGHT, WRONG_UI_WIDTH_AND_HEIGHT);
-	m_wrongUI.SetPosition(WRONG_UI_INIT_POSITION);
-	m_wrongUI.SetScale(WRONG_UI_SCALE);
-	m_wrongUI.Update();
+	m_textFlashUI.Init(m_textFlashUIFilePath.c_str(), TEXT_FLASH_UI_WIDTH, TEXT_FLASH_UI_HEIGHT);
+	m_textFlashUI.SetPosition(TEXT_FLASH_UI_INIT_POSITION);
+	m_textFlashUI.SetScale(TEXT_FLASH_UI_SCALE);
+	m_textFlashUI.SetMulColor(TEXT_FLASH_UI_MULCOLOR);
+	m_textFlashUI.Update();
 }
 
 //入力するコマンドの設定
@@ -481,6 +632,16 @@ void QteEvent::SetInputCommand()
 	for (int i = 0; i < m_inputCommandList.size(); i++)
 	{
 		SetGamePadInputUIPosition(i, m_inputCommandList[i]);//ゲームパッドのボタンや方向キーを入力前後のUIの位置設定
+
+		if (m_alphaChangeCurrentInputUIAnimation.size() == 0) { continue; }
+		m_alphaChangeCurrentInputUIAnimation[m_inputCommandList[i]]->Reset();//現在の入力を表すUIの透明度を変えるアニメーションのリセット処理
+
+		if (m_scaleChangeCurrentInputUIAnimation.size() == 0) { continue; }
+		m_scaleChangeCurrentInputUIAnimation[m_inputCommandList[i]]->Reset();//現在の入力を表すUIの大きさを変えるアニメーションのリセット処理
+
+		m_currentInputUI[m_inputCommandList[i]].SetMulColor(CURRENT_INPUT_UI_MULCOLOR_BULE);//現在の入力を表すUIの乗算カラーの設定
+		m_currentInputUI[m_inputCommandList[i]].SetScale(CURRENT_INPUT_UI_SCALE);//現在の入力を表すUIの大きさの設定
+		m_currentInputUI[m_inputCommandList[i]].Update();//現在の入力を表すUIの更新処理
 	}
 }
 
@@ -502,6 +663,11 @@ void QteEvent::SetGamePadInputUIPosition(int commandNum, EnGamePadInputList enGa
 	//コマンド入力の順番に応じてゲームパッドUIの座標を設定する
 	Vector3 beforeUIPos = m_gamePadInputBeforeUI[enGamePadInputList].GetPosition();
 	beforeUIPos.x = posX; //計算したX座標を適用
+
+	//現在の入力を表すUIの座標の設定
+	m_currentInputUI[enGamePadInputList].SetPosition(beforeUIPos);
+	//現在の入力を表すUIの更新処理
+	m_currentInputUI[enGamePadInputList].Update();
 
 	//ゲームパッドのボタンや方向キーを入力前のUIの座標の設定
 	m_gamePadInputBeforeUI[enGamePadInputList].SetPosition(beforeUIPos);
@@ -572,6 +738,11 @@ void QteEvent::GamePadPushUIReset()
 	//ゲームパッドの位置を初期位置に戻す
 	for (int i = 0; i < m_inputCommandList.size(); i++)
 	{
+		//現在の入力を表すUIの座標の設定
+		m_currentInputUI[m_inputCommandList[i]].SetPosition(CURRENT_INPUT_UI_INIT_POSITION);
+		//現在の入力を表すUIの更新処理。
+		m_currentInputUI[m_inputCommandList[i]].Update();
+
 		//ゲームパッドのボタンや方向キーを入力前のUIの座標の設定
 		m_gamePadInputBeforeUI[m_inputCommandList[i]].SetPosition(GAMEPAD_INPUT_BEFORE_UI_INIT_POSITION);
 		//ゲームパッドのボタンや方向キーを入力前のUIの更新処理
@@ -639,6 +810,9 @@ void QteEvent::GamePadInputUIUpdate()
 					m_gamePadInputAfterUI[enQteEventResult_Success][m_inputCommandList[i]]//描画するUI
 				);
 			}
+
+			m_alphaChangeCurrentInputUIAnimation[m_inputCommandList[i]]->Update();
+			m_scaleChangeCurrentInputUIAnimation[m_inputCommandList[i]]->Update();
 
 			//全てのコマンドの入力成功時の演出が終わったらリセット処理をする
 			if (m_isGamePadUIEasingEnd[enQteEventResult_Success][m_inputCommandList[m_inputCommandList.size() - 1]] == true)
@@ -739,10 +913,10 @@ void QteEvent::InputFailed()
 		);
 	}
 
-	//×を表すUIの位置の設定
-	m_wrongUI.SetPosition(m_gamePadInputUIAfterEasingPosition[enQteEventResult_Failed][(EnGamePadInputList)m_qteEventInput->GetInputCommand()]);
-	//×を表すUIの更新処理
-	m_wrongUI.Update();
+	//現在の入力を表すUIの乗算カラーの設定
+	m_currentInputUI[m_inputCommandList[m_qteEventInput->GetNowInputCommandOrder()]].SetMulColor(CURRENT_INPUT_UI_MULCOLOR_RED);
+	//現在の入力を表すUIの更新処理
+	m_currentInputUI[m_inputCommandList[m_qteEventInput->GetNowInputCommandOrder()]].Update();
 
 	//イージングが終わったら入力に失敗したときのリセット処理をする
 	if (m_isGamePadUIEasingEnd[enQteEventResult_Failed][m_qteEventInput->GetInputCommand()] == true)
@@ -764,6 +938,12 @@ void QteEvent::Reset()
 
 	m_alphaSpriteAnimation[m_qteEventResult][enQteEventResultUIDirection_Start]->Reset();
 	m_alphaSpriteAnimation[m_qteEventResult][enQteEventResultUIDirection_End]->Reset();
+
+	m_colorChangeStartSpriteAnimation->Reset();
+	m_colorChangeEndSpriteAnimation->Reset();
+
+	m_scaleUpSpriteAnimation->Reset();
+	m_scaleDownSpriteAnimation->Reset();
 
 	m_rotationSpriteAnimation->Reset();
 
@@ -794,6 +974,11 @@ void QteEvent::Reset()
 		m_qteEventResultUI[i].SetMulColor(QTE_EVENT_RESULT_UI_MULCOLOR);
 		m_qteEventResultUI[i].Update();
 	}
+
+	m_textFlashUI.SetPosition(TEXT_FLASH_UI_INIT_POSITION);
+	m_textFlashUI.SetScale(TEXT_FLASH_UI_SCALE);
+	m_textFlashUI.SetMulColor(TEXT_FLASH_UI_MULCOLOR);
+	m_textFlashUI.Update();
 }
 
 //描画処理
@@ -804,23 +989,42 @@ void QteEvent::Render(RenderContext& rc)
 		return;
 	}
 
-	for (int i = 0; i < enQteEventResult_Num; i++)
+	//QTEの結果が出ているかときに描画する
+	if (m_qteEventResult != enQteEventResult_Num)
 	{
-		//QTEの結果が出ているかときに描画する
-		if (m_isQteEventResult[i] == true)
+		if (m_qteEventResult == enQteEventResult_Success)
 		{
-			//QTE結果UIの描画処理
-			m_qteEventResultUI[i].Draw(rc);
+			if (m_positionSpriteAnimation[m_qteEventResult][enQteEventResultUIDirection_Start]->IsCompleted())
+			{
+				if (!m_scaleDownSpriteAnimation->IsCompleted())
+				{
+					m_textFlashUI.Draw(rc);
+				}
+			}
 		}
+		//QTE結果UIの描画処理
+		m_qteEventResultUI[m_qteEventResult].Draw(rc);
 	}
 
 	if (m_isResultDirection)
 	{
+		m_currentInputUI[m_inputCommandList[m_qteEventInput->GetNowInputCommandOrder()]].Draw(rc);
 		return;
 	}
 
 	for (int i = 0; i < m_inputCommandList.size(); i++)
 	{
+		if (m_isInputCommandSuccess[m_inputCommandList[i]] == true)
+		{
+			//現在の入力を表すUIの描画処理
+			m_currentInputUI[m_inputCommandList[i]].Draw(rc);
+		}
+		if (m_qteEventInput->GetNowInputCommandOrder() == i)
+		{
+			//現在の入力を表すUIの描画処理
+			m_currentInputUI[m_inputCommandList[i]].Draw(rc);
+		}
+
 		//ゲームパッドのボタンや方向キーを入力前のUIの描画処理
 		m_gamePadInputBeforeUI[m_inputCommandList[i]].Draw(rc);
 
@@ -836,9 +1040,6 @@ void QteEvent::Render(RenderContext& rc)
 		{
 			//ゲームパッドのボタンや方向キーを入力後のUIの描画処理(QTEイベント失敗用)
 			m_gamePadInputAfterUI[enQteEventResult_Failed][m_qteEventInput->GetInputCommand()].Draw(rc);
-
-			//×を表すUIの描画処理
-			m_wrongUI.Draw(rc);
 		}
 	}
 

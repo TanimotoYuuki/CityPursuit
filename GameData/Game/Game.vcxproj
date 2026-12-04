@@ -269,6 +269,7 @@
     </ClCompile>
     <ClCompile Include="Street.cpp" />
     <ClCompile Include="SwingActionManager.cpp" />
+    <ClCompile Include="SwingActionSprite.cpp" />
     <ClCompile Include="SwingModel.cpp" />
     <ClCompile Include="SwingTarget.cpp" />
     <ClCompile Include="system\system.cpp" />
@@ -318,6 +319,7 @@
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="Street.h" />
     <ClInclude Include="SwingActionManager.h" />
+    <ClInclude Include="SwingActionSprite.h" />
     <ClInclude Include="SwingModel.h" />
     <ClInclude Include="SwingTarget.h" />
     <ClInclude Include="system\system.h" />

@@ -55,6 +55,7 @@
     <ClCompile Include="TitleCamera.cpp" />
     <ClCompile Include="FirstEnemyDirection.cpp" />
     <ClCompile Include="InvisibleWall.cpp" />
+    <ClCompile Include="SwingActionSprite.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h" />
@@ -106,6 +107,7 @@
     <ClInclude Include="TitleCamera.h" />
     <ClInclude Include="FirstEnemyDirection.h" />
     <ClInclude Include="InvisibleWall.h" />
+    <ClInclude Include="SwingActionSprite.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Game.rc" />

@@ -5,6 +5,7 @@
 #include "Bloom.h"
 #include "GotRay.h"
 #include "Shadow.h"
+#include "GameDirectionPostEffect.h"
 #include "GameEndPostEffect.h"
 
 namespace nsK2EngineLow{
@@ -88,6 +89,15 @@ namespace nsK2EngineLow{
 		void SetHemLight(const Vector3& groundColor, const Vector3& skyColor, const Vector3& groundNormal)
 		{
 			m_sceneLight.SetHemLight(groundColor, skyColor, groundNormal);
+		}
+
+		/// <summary>
+		/// ゲーム演出のときにするポストエフェクトの取得
+		/// </summary>
+		/// <returns>ゲーム演出のときにするポストエフェクト</returns>
+		GameDirectionPostEffect& GetGameDirectionPostEffect()
+		{
+			return m_gameDirectionPostEffect;
 		}
 
 		/// <summary>
@@ -201,6 +211,7 @@ namespace nsK2EngineLow{
 		Bloom m_bloom;									//ブルーム
 		GotRay m_godRay;								//ゴッドレイ
 		Shadow m_shadow;								//シャドウマップ
+		GameDirectionPostEffect m_gameDirectionPostEffect;//ゲーム演出のときにするポストエフェクト
 		GameEndPostEffect m_gameEndPostEffect;			//ゲーム終了のときにするポストエフェクト
 		std::vector< IRenderer* > m_renderObjects;		//レンダリングオブジェクトの格納
 	};

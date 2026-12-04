@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "PlayerSwingAction.h"
 #include "SwingActionManager.h"
+#include "SwingActionSprite.h"
 #include "SwingModel.h"
 #include "SwingTarget.h"
 #include "Player.h"
@@ -36,6 +37,7 @@ PlayerSwingAction::~PlayerSwingAction()
 {
 	DeleteGO(m_swingActionManager);
 	DeleteGO(m_swingModel);
+	DeleteGO(m_swingActionSprite);
 }
 
 //開始処理
@@ -46,6 +48,10 @@ bool PlayerSwingAction::Start()
 
 	//スイングモデルクラスのインスタンスの生成
 	m_swingModel = NewGO<SwingModel>(0,"swingmodel");
+
+	//スイングアクションのときに表示するインスタンスの生成
+	m_swingActionSprite = NewGO<SwingActionSprite>(0,"swingactionsprite");
+	m_swingActionSprite->SetSwingActionPtr(this);
 
 	//スイングターゲットのインスタンスの検索
 	m_swingTarget = FindGO<SwingTarget>("swingtarget");
@@ -58,6 +64,11 @@ bool PlayerSwingAction::Start()
 //スイングアクションの実行処理
 void PlayerSwingAction::Execute()
 {
+	if (m_player->GetGamePtr())
+	{
+		m_swingActionSprite->SetGamePtr(m_player->GetGamePtr());
+	}
+
 	//スイングアクションの前に行う処理
 	PreSwingAction();
 
@@ -251,7 +262,8 @@ void PlayerSwingAction::AirAfterSwing()
 	}
 
 	//スイング後の加速の減衰
-	m_accelerationAfterSwing *= 0.995f;
+	m_accelerationAfterSwing *= expf(0.25f * g_gameTime->GetFrameDeltaTime());
+
 	if (m_accelerationAfterSwing < MIN_VELOCITY_OF_AFTER_SWING_ACCELERATION)
 	{
 		m_accelerationAfterSwing = MIN_VELOCITY_OF_AFTER_SWING_ACCELERATION;
@@ -262,19 +274,49 @@ void PlayerSwingAction::AirAfterSwing()
 
 	//加算移動ベクトル
 	Vector3 addMoveVec = m_player->GetPlayerMove()->GetMoveSpeed();
+	
+	Vector3 moveXZ = addMoveVec;
+	moveXZ.y = 0.0f;
+	if (moveXZ.LengthSq() < 0.001f)
+	{
+		Vector3 forwardDirXZ = g_camera3D->GetForward();
+		forwardDirXZ.y = 0.0f;
+		forwardDirXZ.Normalize();
+		Vector3 rightDirXZ = g_camera3D->GetRight();
+		rightDirXZ.y = 0.0f;
+		rightDirXZ.Normalize();
+
+		// スティック入力があればその合成方向、入力がなければカメラの正面方向にする
+		if (g_pad[0]->GetLStickXF() != 0.0f || g_pad[0]->GetLStickYF() != 0.0f)
+		{
+			Vector3 inputDir = forwardDirXZ * g_pad[0]->GetLStickYF() + rightDirXZ * g_pad[0]->GetLStickXF();
+			inputDir.Normalize();
+			addMoveVec.x = inputDir.x;
+			addMoveVec.z = inputDir.z;
+		}
+		else
+		{
+			addMoveVec.x = forwardDirXZ.x;
+			addMoveVec.z = forwardDirXZ.z;
+		}
+	}
 
 	//スイングの直後か？
 	if (m_afterSwing)
 	{
 		// スイングの直後ではなくする
 		m_afterSwing = false;
+
 		// スイングロールをするか？
 		if (m_swingRollFlag)
 		{
 			// スイングロールを行った
 			m_swingRollFlag = false;
+
+			float upPower = SWING_ROLL_UP_POWER + (m_velocityAfterSwing * 0.15f);
+
 			// Y成分にスイングロールの上昇力を加える
-			addMoveVec.y += SWING_ROLL_UP_POWER;
+			addMoveVec.y += upPower;
 		}
 	}
 	else
@@ -301,14 +343,10 @@ void PlayerSwingAction::AirAfterSwing()
 		float radAngle = acosf(Dot(inputDirXZ, m_swingForwardDir));
 		if (radAngle >= 3.14f * 0.7f)
 		{
-			if (radAngle >= 3.14f * 0.7f)
-			{
-				m_velocityAfterSwing -= WALK_ACCELERATION * 0.3f;
-				if (m_velocityAfterSwing <= WALK_MAX_SPEED)
-				{
-					ChangeState(enSwingState_SwingEnd);
-				}
-			}
+			m_velocityAfterSwing -= WALK_ACCELERATION * 0.1f;
+
+			inputDirXZ *= WALK_MAX_SPEED * 0.5f;
+			m_inputMoveDirXZ.Lerp(0.05f, m_inputMoveDirXZ, inputDirXZ);
 		}
 		else
 		{
@@ -560,8 +598,18 @@ void PlayerSwingAction::SwingPlayerMove()
 	//v任 = √2gl(cosΘ任 - cosΘ上)
 	if (doSwingForwardDirAndToPlayerDir < 0.0f)
 	{
-		//手前側なら角度による減速しない
-		m_swingSpeed = 2.0f * m_g * l;
+		m_swingSpeed = 2.0f * m_g * l * (anyCos - highestCos);
+		if (m_swingSpeed < 0.0f)
+		{
+			m_swingSpeed = 0.0f;
+		}
+		m_swingSpeed = std::sqrtf(m_swingSpeed);
+
+		const float WIRE_PULL_SPEED = 1800.0f;
+		if (m_swingSpeed < WIRE_PULL_SPEED)
+		{
+			m_swingSpeed = WIRE_PULL_SPEED;
+		}
 	}
 	else
 	{
@@ -573,9 +621,14 @@ void PlayerSwingAction::SwingPlayerMove()
 			//ステートをスイング後の空中状態に遷移する
 			ChangeState(enSwingState_AirAfterSwing);
 		}
-	}
-	m_swingSpeed = std::sqrtf(m_swingSpeed);
 
+		if (m_swingSpeed < 1800.0f)
+		{
+			m_swingSpeed = 1800.0f * anyCos;
+		}
+
+		m_swingSpeed = std::sqrtf(m_swingSpeed);
+	}
 
 	//////// 4.スイング中の左右への方向転換 ////////
 	Vector3 rightDirXZ = g_camera3D->GetRight();
@@ -616,10 +669,15 @@ void PlayerSwingAction::SwingPlayerMove()
 	m_player->GetPlayerMove()->LimitMoveSpeed(safeSwingSpeed);
 
 	//スイングの前方向を更新
-	m_swingForwardDir = m_player->GetPlayerMove()->GetMoveSpeed();
-	// Y成分を消去
-	m_swingForwardDir.y = 0.0f;
-	m_swingForwardDir.Normalize();
+	Vector3 nextForward = m_player->GetPlayerMove()->GetMoveSpeed();
+	nextForward.y = 0.0f;
+
+	//移動量が少しでもある場合のみ前方向を更新する
+	if (nextForward.LengthSq() > 0.001f)
+	{
+		nextForward.Normalize();
+		m_swingForwardDir = nextForward;
+	}
 
 	if (!GameSoundEngine::GetInstance()->IsPlayingSound(GameSoundList_SE_Swing))
 	{
@@ -728,9 +786,32 @@ void PlayerSwingAction::IsAirAfterSwingEvent()
 		
 		m_player->GetPlayerMove()->SetUseSwingActionGravity(true);//スイングアクション用の重力を使う
 
-		m_swingForwardDir = m_player->GetPlayerMove()->GetMoveSpeed();
-		m_swingForwardDir.y = 0.0f;
-		m_swingForwardDir.Normalize();
+		Vector3 nextForward = m_player->GetPlayerMove()->GetMoveSpeed();
+		nextForward.y = 0.0f;
+		if (nextForward.LengthSq() > 0.001f)
+		{
+			nextForward.Normalize();
+			m_swingForwardDir = nextForward;
+		}
+		else
+		{
+			Vector3 forwardDirXZ = g_camera3D->GetForward();
+			forwardDirXZ.y = 0.0f;
+			forwardDirXZ.Normalize();
+
+			if (g_pad[0]->GetLStickXF() != 0.0f || g_pad[0]->GetLStickYF() != 0.0f)
+			{
+				Vector3 rightDirXZ = g_camera3D->GetRight();
+				rightDirXZ.y = 0.0f;
+				rightDirXZ.Normalize();
+				m_swingForwardDir = forwardDirXZ * g_pad[0]->GetLStickYF() + rightDirXZ * g_pad[0]->GetLStickXF();
+				m_swingForwardDir.Normalize();
+			}
+			else
+			{
+				m_swingForwardDir = forwardDirXZ;
+			}
+		}
 	}
 	else
 	{

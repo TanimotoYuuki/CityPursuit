@@ -15,6 +15,9 @@ namespace nsK2EngineLow
 		//2D(フォントとスプライト)の初期化
 		Init2DSprite();
 
+		//ゲーム演出のときにするポストエフェクトの初期化
+		m_gameDirectionPostEffect.Init(m_mainRenderTarget);
+
 		//ゲーム終了のときにするポストエフェクトの初期化
 		m_gameEndPostEffect.Init(m_mainRenderTarget);
 
@@ -182,6 +185,9 @@ namespace nsK2EngineLow
 
 		//エフェクトの描画
 		EffectEngine::GetInstance()->Draw();
+
+		//ゲーム演出のときにするポストエフェクトの描画処理を実行
+		m_gameDirectionPostEffect.Execute(rc, m_mainRenderTarget);
 
 		//ゲーム終了のときにするポストエフェクトの描画処理を実行
 		m_gameEndPostEffect.Execute(rc, m_mainRenderTarget);

@@ -2,6 +2,12 @@
 #include "QteEventInput.h"
 #include "QteEvent.h"
 
+namespace {
+	const int FARST_COMMAND = 0;//最初のコマンド
+
+	const int FARST_COMMAND_ORDER = 0;//最初のコマンドの順番
+}
+
 bool QteEventInput::Start()
 {
 	m_qteEvent = FindGO<QteEvent>("qteevent");
@@ -47,6 +53,12 @@ void QteEventInput::Execute()
 	//コマンド入力が一致していなければ
 	else
 	{
+		//一番最初のコマンド入力失敗してもミスしないようにする。
+		if (m_qteEvent->GetSuccessInputCommandCount() == FARST_COMMAND && m_nowInputCommandOrder == FARST_COMMAND_ORDER)
+		{
+			return;
+		}
+
 		//制限時間が止まっていない かつ
 		//入力が失敗していなければ処理する
 		if (!m_qteEvent->IsStopTimeLimit() && !m_isInputFailed)

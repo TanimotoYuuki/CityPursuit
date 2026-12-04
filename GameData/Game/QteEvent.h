@@ -68,12 +68,26 @@ public://列挙型
 		enQteEventResultUIDirection_Num,//演出数
 	};
 
+	//入力結果
+	enum EnQteInputResult
+	{
+		enQteInputResult_Success,//成功
+		enQteInputResult_Failed,//失敗
+		enQteInputResult_Num//入力結果数
+	};
+
 private://メンバ関数
 
 	/// <summary>
 	/// 初期設定
 	/// </summary>
 	void Init();
+
+	/// <summary>
+	/// 現在の入力を表すUIの初期設定
+	/// </summary>
+	/// <param name="enGamePadInputList">ゲームパッド入力リスト</param>
+	void InitCurrentInputUI(EnGamePadInputList enGamePadInputList);
 
 	/// <summary>
 	/// ゲームパッドのボタンや方向キーを入力前のUIの初期設定
@@ -98,9 +112,9 @@ private://メンバ関数
 	void InitQteEventResultUI(EnQteEventResult enQteEventReulst);
 
 	/// <summary>
-	/// ×を表すUIの初期化
+	/// テキストを発光する用のUIの初期化
 	/// </summary>
-	void InitWrongUI();
+	void InitTextFlashUI();
 
 	/// <summary>
 	/// ゲームパッドの入力前後のUIの更新処理
@@ -228,6 +242,15 @@ public://メンバ関数
 	}
 
 	/// <summary>
+	/// コマンド入力成功回数の取得
+	/// </summary>
+	/// <returns>コマンド入力成功回数</returns>
+	int GetSuccessInputCommandCount() const
+	{
+		return m_succesInputCommandCount;
+	}
+
+	/// <summary>
 	/// 時間が止まっているか?
 	/// </summary>
 	/// <returns>trueなら止まっている</returns>
@@ -252,16 +275,16 @@ public://メンバ関数
 	void Reset();
 
 private://メンバ変数
+	SpriteRender m_currentInputUI[enGamePadInputList_Num];//現在の入力を表すUI。
 	SpriteRender m_gamePadInputBeforeUI[enGamePadInputList_Num];//ゲームパッドのボタンや方向キーを入力前のUI
 	SpriteRender m_gamePadInputAfterUI[enQteEventResult_Num][enGamePadInputList_Num];//ゲームパッドのボタンや方向キーを入力後のUI
 	SpriteRender m_qteEventResultUI[enQteEventResult_Num];//QTEイベントの結果UI
-	SpriteRender m_wrongUI;//×を表すUI
+	SpriteRender m_textFlashUI;//テキストを発光する用のUI
 	SpriteRender m_timeLimitUI;//制限時間UI
 	SpriteRender m_timeLimitBerUI;//制限時間バーUI
 	Vector3 m_gamePadInputUIBeforeEasingPosition[enQteEventResult_Num][enGamePadInputList_Num];//ゲームパッドUIイージング前用の位置
 	Vector3 m_gamePadInputUIAfterEasingPosition[enQteEventResult_Num][enGamePadInputList_Num];//ゲームパッドUIイージング後用の位置
 	Vector3 m_gamePadInputUIEasingPosition[enQteEventResult_Num][enGamePadInputList_Num];//ゲームパッドUIイージング中用の位置
-	Vector3 m_wrongUIPosition = Vector3::Zero;//×を表すUIの位置
 	Vector4 m_timeLimitUIColor = Vector4::White;//制限時間UIの色
 	Quaternion m_qteEventResultFailedUIDefaultRotation = Quaternion::Identity;//QTEイベントの結果UI(失敗)のデフォルトの回転
 	EnCommandList m_nowInputCommand = enCommandList_None;//現在入力しているコマンド
@@ -287,6 +310,12 @@ private://メンバ変数
 	Game* m_game = nullptr;//ゲーム全体を管理する用のインスタンス
 	std::unique_ptr<PositionSpriteAnimation> m_positionSpriteAnimation[enQteEventResult_Num][enQteEventResultUIDirection_Num];//座標を変えるアニメーション用のユニークポインタ
 	std::unique_ptr<AlphaSpriteAnimation> m_alphaSpriteAnimation[enQteEventResult_Num][enQteEventResultUIDirection_Num];//透明度を変えるアニメーション用のユニークポインタ
+	std::unique_ptr<ColorSpriteAnimation> m_colorChangeStartSpriteAnimation;//色を変えるアニメーション用のユニークポインタ(変更前)
+	std::unique_ptr<ColorSpriteAnimation> m_colorChangeEndSpriteAnimation;//色を変えるアニメーション用のユニークポインタ(変更後)
+	std::unique_ptr<ScaleSpriteAnimation> m_scaleUpSpriteAnimation;//大きさを変えるアニメーション用のユニークポインタ(大きくする)
+	std::unique_ptr<ScaleSpriteAnimation> m_scaleDownSpriteAnimation;//大きさを変えるアニメーション用のユニークポインタ(小さくする)
+	std::vector<std::unique_ptr<AlphaSpriteAnimation>> m_alphaChangeCurrentInputUIAnimation;//現在の入力を表すUIの透明度を変えるアニメーション用のユニークポインタ
+	std::vector<std::unique_ptr<ScaleSpriteAnimation>> m_scaleChangeCurrentInputUIAnimation;//現在の入力を表すUIの大きさを変えるアニメーション用のユニークポインタ
 	std::unique_ptr<RotationSpriteAnimation> m_rotationSpriteAnimation;//回転を変えるアニメーション用のユニークポインタ
 
 private://ファイルパス関連のメンバ変数
@@ -338,10 +367,29 @@ private://ファイルパス関連のメンバ変数
 		"Assets/sprite/gamepad/inputFailed/button/yButton.dds"//Yボタン
 	};
 
+	//現在の入力を表すUIのファイルパス
+	const std::string m_currentInputUIFilePath[enGamePadInputList_Num] = {
+		"Assets/sprite/gamepad/currentInput/arrow/upArrow.dds",//上方向
+		"Assets/sprite/gamepad/currentInput/arrow/downArrow.dds",//下方向
+		"Assets/sprite/gamepad/currentInput/arrow/leftArrow.dds",//左方向
+		"Assets/sprite/gamepad/currentInput/arrow/leftUpArrow.dds",//左上方向
+		"Assets/sprite/gamepad/currentInput/arrow/leftDownArrow.dds",//左下方向
+		"Assets/sprite/gamepad/currentInput/arrow/rightArrow.dds",//右方向
+		"Assets/sprite/gamepad/currentInput/arrow/rightUpArrow.dds",//右上方向
+		"Assets/sprite/gamepad/currentInput/arrow/rightdownArrow.dds",//右下方向
+		"Assets/sprite/gamepad/currentInput/button/button.dds",//ボタン
+		"Assets/sprite/gamepad/currentInput/button/button.dds",//ボタン
+		"Assets/sprite/gamepad/currentInput/button/button.dds",//ボタン
+		"Assets/sprite/gamepad/currentInput/button/button.dds",//ボタン
+	};
+
 	//QTEイベントの結果UIのファイルパス
 	const std::string m_qteEventResultUIFilePath[enQteEventResult_Num] = {
 		"Assets/sprite/text/success.dds",//成功
 		"Assets/sprite/text/failed.dds"//失敗
 	};
+
+	//テキストを発光する用のUIのファイルパス
+	const std::string m_textFlashUIFilePath = "Assets/sprite/text/success_flash.dds";
 };
 
