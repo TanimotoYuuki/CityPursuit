@@ -3,6 +3,7 @@
 /// プレイヤースイングアクションクラス
 /// </summary>
 class SwingActionManager;
+class SwingActionSprite;
 class SwingModel;
 class SwingTarget;
 class Player;
@@ -128,6 +129,15 @@ public://メンバ関数
 		return m_swingState;
 	}
 
+	/// <summary>
+	/// スイングダッシュのUIを表示するべきか？
+	/// </summary>
+	/// <returns>trueなら表示する</returns>
+	bool IsCanSwingRollUI() const
+	{
+		return m_swingState == enSwingState_Swinging && m_swingSpeed > 1000.0f;
+	}
+
 private://メンバ変数
 
 	EnSwingState m_swingState = enSwingState_FindSwingTarget;//スイングの状態
@@ -145,6 +155,7 @@ private://メンバ変数
 	Vector3 m_inputMoveDirXZ = Vector3::Zero;//入力によって生じたXZ平面での移動方向
 	SwingActionManager* m_swingActionManager = nullptr;//スイングアクションマネージャー用のインスタンス
 	SwingModel* m_swingModel = nullptr;//スイングモデル用のインスタンス
+	SwingActionSprite* m_swingActionSprite = nullptr;//スイングアクション用のインスタンス
 	SwingTarget* m_swingTarget;//スイングターゲット用のインスタンス
 	Player* m_player = nullptr;//プレイヤー用のインスタンス
 };

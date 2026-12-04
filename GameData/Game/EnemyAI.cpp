@@ -242,7 +242,7 @@ void EnemyAI::Execute(Vector3& position, Quaternion& rotation)
 
 		if (!GameSoundEngine::GetInstance()->IsPlayingSound(GameSoundList_SE_CarEngine))
 		{
-			GameSoundEngine::GetInstance()->PlaySE(GameSoundList_SE_CarEngine, 50.0f, true);
+			GameSoundEngine::GetInstance()->PlaySE(GameSoundList_SE_CarEngine, 10.0f, true);
 		}
 		GameSoundEngine::GetInstance()->SetPosition(GameSoundList_SE_CarEngine, position);
 
@@ -429,18 +429,17 @@ void EnemyAI::QteEventSuccessEnemyMove(const Vector3& position)
 		//計算されたスイングターゲットの座標コンテナを取得
 		const std::vector<Vector3>& swingTargetPositions = swingTarget->GetSwingTargetPositions();
 
-		int targetNo = 0;
 		//全ての座標を調べる
 		for (auto& stPos : swingTargetPositions)
 		{
 			//スイングターゲットの位置と敵の位置の距離を計算
-			Vector3 distance = swingTargetPositions[targetNo] - position;
-			targetNo++;
+			Vector3 distanceToTarget = stPos - position;
 
 			//最短距離の更新処理
-			if (distance.LengthSq() < m_buildingCollisionShortDistance.LengthSq())
+			if (distanceToTarget.LengthSq() < m_buildingCollisionShortDistance.LengthSq())
 			{
-				m_targetPos = distance;
+				m_buildingCollisionShortDistance = distanceToTarget;
+				m_targetPos = stPos;
 			}
 		}
 	}

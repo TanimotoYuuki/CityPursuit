@@ -228,7 +228,7 @@ void AlphaSpriteAnimation::Update()
 
 	float computeAlpha = nsK2EngineLow::Math::Lerp<float>(computePercent, baseAlpha, targetAlpha);
 
-	m_render->SetMulColor(Vector4(1.0f, 1.0f, 1.0f, computeAlpha));
+	m_render->SetMulColor(Vector4(m_render->GetMulColor().x, m_render->GetMulColor().y, m_render->GetMulColor().z, computeAlpha));
 	m_render->Update();
 
 	m_elapsedTime += deltaTime * m_playSpeed;

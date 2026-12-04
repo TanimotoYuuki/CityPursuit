@@ -243,6 +243,7 @@
     <ClCompile Include="GameEndPostEffect.cpp" />
     <ClCompile Include="ViewFrustum.cpp" />
     <ClCompile Include="GotRay.cpp" />
+    <ClCompile Include="GameDirectionPostEffect.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="k2EngineLowPreCompile.h" />
@@ -535,6 +536,7 @@
     <ClInclude Include="GameEndPostEffect.h" />
     <ClInclude Include="ViewFrustum.h" />
     <ClInclude Include="GotRay.h" />
+    <ClInclude Include="GameDirectionPostEffect.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="graphics">
